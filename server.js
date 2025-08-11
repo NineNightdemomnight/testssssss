@@ -1,7 +1,11 @@
 const express = require("express");
 const fs = require("fs");
 const sqlite3 = require("sqlite3").verbose();
+const fetch = require("node-fetch");
 const app = express();
+
+// ====== ตั้งค่า Webhook Discord ======
+const DISCORD_WEBHOOK = "https://discord.com/api/webhooks/1252893596659744769/CPFDnbStwYkQ4YC5eG8YxBQhL-8QdIAcko9R8UpB8tzpmzI8WY9Mf__8UzAJvZ0Qci4t"; // เอา URL webhook มาตั้งใน Render
 
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -13,7 +17,7 @@ db.serialize(() => {
     db.run("INSERT INTO users VALUES ('admin','123456'),('johnny','shop123'),('test','password')");
 });
 
-// ======== ฟังก์ชันบันทึก Log ========
+// ======== ฟังก์ชันบันทึกและส่ง Log ========
 function logActivity(type, data, req) {
     const logText = `
 [${new Date().toISOString()}] [${type}]
@@ -22,7 +26,21 @@ User-Agent: ${req.headers['user-agent']}
 Data: ${JSON.stringify(data)}
 ========================================
 `;
+
+    // บันทึกลงไฟล์
     fs.appendFileSync("bot_attack.log", logText);
+
+    // ส่งไป Discord
+    if (DISCORD_WEBHOOK) {
+        fetch(DISCORD_WEBHOOK, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                content: `**[${type}]**\n\`\`\`${logText}\`\`\``
+            })
+        }).catch(err => console.error("Discord Webhook Error:", err));
+    }
+
     console.log(logText);
 }
 
